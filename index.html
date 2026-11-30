@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ashes of the Forgotten</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #050607;
+        overflow: hidden;
+        font-family: Georgia, "Times New Roman", serif;
+        color: #c9b88a;
+        user-select: none;
+      }
+      #app {
+        position: fixed;
+        inset: 0;
+      }
+      #app canvas {
+        display: block;
+      }
+      #menu {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(20, 14, 10, 0.55) 0%,
+          rgba(3, 4, 5, 0.88) 80%
+        );
+        z-index: 10;
+        text-align: center;
+      }
+      #menu h1 {
+        font-weight: 400;
+        font-size: 3rem;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        margin: 0 0 0.4rem;
+        text-shadow: 0 0 24px #8a5222, 0 2px 4px #000;
+      }
+      #menu h2 {
+        font-weight: 400;
+        font-size: 1rem;
+        letter-spacing: 0.35em;
+        text-transform: uppercase;
+        margin: 0 0 2.4rem;
+        opacity: 0.7;
+      }
+      #startBtn {
+        font-family: inherit;
+        font-size: 1.15rem;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        color: #e6d3a3;
+        background: linear-gradient(#2a1d12, #140d08);
+        border: 1px solid #8a6a3a;
+        padding: 0.9rem 2.6rem;
+        cursor: pointer;
+        box-shadow: 0 0 18px rgba(138, 90, 34, 0.35) inset,
+          0 0 20px rgba(0, 0, 0, 0.6);
+        transition: all 0.2s;
+      }
+      #startBtn:hover:not(:disabled) {
+        color: #fff;
+        border-color: #d9b36a;
+        box-shadow: 0 0 26px rgba(217, 150, 60, 0.5) inset;
+      }
+      #startBtn:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      #controls {
+        margin-top: 2.4rem;
+        font-size: 0.82rem;
+        line-height: 1.9;
+        letter-spacing: 0.06em;
+        opacity: 0.75;
+      }
+      #controls b {
+        color: #e6d3a3;
+        font-weight: 400;
+      }
+
+      #ui {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        pointer-events: none;
+      }
+      #hud {
+        position: absolute;
+        left: 24px;
+        bottom: 24px;
+      }
+      .bar {
+        width: 260px;
+        height: 14px;
+        margin-top: 8px;
+        background: #0b0907;
+        border: 1px solid #6b5230;
+        box-shadow: 0 0 6px #000;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        transition: width 0.08s linear;
+      }
+      #hp i {
+        background: linear-gradient(#a32323, #5c1010);
+      }
+      #st i {
+        background: linear-gradient(#5f9e3a, #2c5a1a);
+      }
+      .lbl {
+        font-size: 0.7rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+
+      #hotbar {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 4px;
+      }
+      .slot,
+      .cell {
+        position: relative;
+        width: 54px;
+        height: 54px;
+        box-sizing: border-box;
+        border: 1px solid #4a3a22;
+        background: rgba(10, 7, 5, 0.78);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .slot[style*="--c"],
+      .cell[style*="--c"] {
+        background: linear-gradient(
+          150deg,
+          color-mix(in srgb, var(--c) 75%, transparent),
+          rgba(10, 7, 5, 0.88)
+        );
+        border-color: var(--c);
+      }
+      .slot.sel {
+        border: 2px solid #f0c060;
+        box-shadow: 0 0 12px rgba(240, 192, 96, 0.55);
+      }
+      .ic {
+        font-size: 28px;
+        line-height: 1;
+      }
+      .ct {
+        position: absolute;
+        right: 4px;
+        bottom: 3px;
+        font-size: 0.75rem;
+        color: #fff;
+        text-shadow: 0 1px 2px #000;
+      }
+      .k {
+        position: absolute;
+        left: 4px;
+        top: 1px;
+        font-size: 0.62rem;
+        opacity: 0.7;
+      }
+      .dur {
+        position: absolute;
+        left: 4px;
+        bottom: 2px;
+        height: 3px;
+        max-width: 46px;
+        border-radius: 1px;
+      }
+
+      #miniWrap {
+        position: absolute;
+        right: 20px;
+        top: 20px;
+        width: 180px;
+        text-align: center;
+      }
+      #miniMap {
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        border: 3px solid #8a6a3a;
+        box-shadow: 0 0 14px #000;
+        background: #050507;
+        display: block;
+      }
+      #biomeName {
+        margin-top: 6px;
+        font-size: 0.7rem;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 3px #000;
+      }
+
+      #tutorial {
+        position: absolute;
+        top: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(560px, 50vw);
+        padding: 14px 22px;
+        background: rgba(10, 7, 5, 0.78);
+        border: 1px solid #6b5230;
+        text-align: center;
+        box-shadow: 0 0 18px rgba(0, 0, 0, 0.6);
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      #tutorial.ok {
+        border-color: #7fbf5a;
+        box-shadow: 0 0 22px rgba(127, 191, 90, 0.45);
+      }
+      #tTitle {
+        font-size: 1.05rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: #e6d3a3;
+      }
+      #tText {
+        margin: 8px 0 10px;
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+      #tKeys {
+        display: inline-block;
+        padding: 4px 14px;
+        border: 1px solid #8a6a3a;
+        color: #fff;
+        letter-spacing: 0.15em;
+        font-size: 0.8rem;
+        background: #1a120b;
+      }
+      #tStep {
+        margin-top: 8px;
+        font-size: 0.7rem;
+        opacity: 0.5;
+        letter-spacing: 0.2em;
+      }
+      #tSkip {
+        font-size: 0.65rem;
+        opacity: 0.4;
+        margin-top: 4px;
+      }
+
+      .panel {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        display: none;
+        background: rgba(10, 7, 5, 0.95);
+        border: 1px solid #8a6a3a;
+        box-shadow: 0 0 30px #000;
+        pointer-events: auto;
+        padding: 14px 20px;
+      }
+      #invPanel {
+        width: min(780px, 94vw);
+        max-height: 90vh;
+        flex-direction: column;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .tabs button,
+      .btn {
+        font-family: inherit;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 0.8rem;
+        color: #c9b88a;
+        background: #17100a;
+        border: 1px solid #4a3a22;
+        padding: 6px 14px;
+        cursor: pointer;
+      }
+      .tabs button.on {
+        color: #fff;
+        border-color: #d9b36a;
+      }
+      #secInv {
+        display: flex;
+        gap: 22px;
+        overflow: auto;
+      }
+      #invGrid {
+        display: grid;
+        grid-template-columns: repeat(8, 54px);
+        gap: 4px;
+        align-content: start;
+      }
+      .cell {
+        cursor: pointer;
+      }
+      .cell.pick {
+        outline: 2px solid #7fbf5a;
+      }
+      #side {
+        flex: 1;
+        min-width: 190px;
+        font-size: 0.85rem;
+        line-height: 1.6;
+      }
+      .eq {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 6px;
+        border: 1px solid #2a2015;
+        margin-bottom: 4px;
+        cursor: pointer;
+      }
+      .eq b {
+        font-weight: 400;
+        opacity: 0.6;
+        width: 60px;
+        font-size: 0.75rem;
+      }
+      .eq.empty {
+        opacity: 0.4;
+        cursor: default;
+      }
+      #invStats {
+        margin-top: 10px;
+        opacity: 0.85;
+      }
+      .help {
+        font-size: 0.72rem;
+        opacity: 0.5;
+        margin-top: 10px;
+      }
+      #secCraft {
+        display: none;
+        overflow: auto;
+        max-height: 68vh;
+      }
+      .cat {
+        margin: 10px 0 2px;
+        font-size: 0.72rem;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: #d9b36a;
+        border-bottom: 1px solid #4a3a22;
+      }
+      .rc {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 8px;
+        border-bottom: 1px solid #2a2015;
+        font-size: 0.9rem;
+      }
+      .rc .ic {
+        font-size: 24px;
+      }
+      .rc .info {
+        flex: 1;
+      }
+      .rc .rd {
+        font-size: 0.75rem;
+        opacity: 0.55;
+      }
+      .rc .rcost {
+        font-size: 0.78rem;
+      }
+      .rc button {
+        font-family: inherit;
+        letter-spacing: 0.1em;
+        color: #fff;
+        background: #2a3a1c;
+        border: 1px solid #7fbf5a;
+        padding: 5px 14px;
+        cursor: pointer;
+      }
+      .rc button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+        border-color: #555;
+        background: #222;
+      }
+      .rc.done {
+        opacity: 0.45;
+      }
+      .ok {
+        color: #8fd16a;
+      }
+      .lack {
+        color: #d46a5a;
+      }
+
+      #buildPanel {
+        width: min(560px, 94vw);
+        max-height: 86vh;
+        overflow: auto;
+      }
+      #chestPanel {
+        width: min(420px, 92vw);
+      }
+      .ptitle {
+        text-align: center;
+        letter-spacing: 0.25em;
+        text-transform: uppercase;
+        color: #e6d3a3;
+        margin-bottom: 10px;
+        font-size: 0.9rem;
+      }
+      .ce {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px;
+        border: 1px solid #4a3a22;
+        margin-bottom: 5px;
+        cursor: pointer;
+      }
+      .ce:hover {
+        border-color: #d9b36a;
+      }
+      .ce.rare {
+        border-color: #e6c04a;
+        box-shadow: 0 0 10px rgba(230, 192, 74, 0.4);
+      }
+      .ce .ic {
+        font-size: 24px;
+      }
+      .prow {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 10px;
+      }
+
+      #mapPanel {
+        display: none;
+        gap: 12px;
+        max-width: 96vw;
+      }
+      #mapCanvas {
+        width: min(900px, 66vw);
+        height: auto;
+        aspect-ratio: 900/560;
+        border: 1px solid #4a3a22;
+        cursor: crosshair;
+        display: block;
+      }
+      #mapSide {
+        width: 200px;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #mapSide select,
+      #mapSide button {
+        font-family: inherit;
+        background: #17100a;
+        color: #e6d3a3;
+        border: 1px solid #6b5230;
+        padding: 5px;
+        cursor: pointer;
+      }
+      #mapList {
+        overflow: auto;
+        max-height: 340px;
+      }
+      .mk {
+        display: flex;
+        gap: 6px;
+        padding: 3px 0;
+        border-bottom: 1px solid #2a2015;
+      }
+      .mk span {
+        flex: 1;
+        cursor: pointer;
+      }
+      .mk i {
+        font-style: normal;
+        cursor: pointer;
+        opacity: 0.7;
+      }
+
+      #prompt {
+        position: absolute;
+        left: 50%;
+        bottom: 22%;
+        transform: translateX(-50%);
+        padding: 8px 20px;
+        background: rgba(10, 7, 5, 0.8);
+        border: 1px solid #8a6a3a;
+        color: #fff;
+        letter-spacing: 0.12em;
+        display: none;
+        text-align: center;
+      }
+      #toast {
+        position: absolute;
+        left: 50%;
+        top: 36%;
+        transform: translateX(-50%);
+        font-size: 1.1rem;
+        letter-spacing: 0.15em;
+        text-align: center;
+        line-height: 1.6;
+        text-transform: uppercase;
+        color: #f0d9a0;
+        text-shadow: 0 0 16px #8a5222, 0 2px 4px #000;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      #compass {
+        position: absolute;
+        right: 68px;
+        top: 240px;
+        text-align: center;
+        display: none;
+      }
+      #arrow {
+        width: 0;
+        height: 0;
+        margin: 0 auto;
+        border-left: 14px solid transparent;
+        border-right: 14px solid transparent;
+        border-bottom: 34px solid #e6b45a;
+        filter: drop-shadow(0 0 6px #8a5222);
+      }
+      #dist {
+        margin-top: 6px;
+        font-size: 0.8rem;
+        letter-spacing: 0.15em;
+      }
+      #hurt {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(120, 0, 0, 0) 40%,
+          rgba(160, 10, 10, 0.75) 100%
+        );
+      }
+      #fps {
+        position: fixed;
+        right: 8px;
+        bottom: 6px;
+        font: 11px monospace;
+        opacity: 0.5;
+        z-index: 20;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="menu">
+      <h1>Ashes of the Forgotten</h1>
+      <h2>Capítulo I — O Despertar</h2>
+      <button id="startBtn" disabled>Forjando o mundo…</button>
+      <div id="controls">
+        <b>W A S D</b> mover &nbsp;·&nbsp; <b>Mouse</b> câmera &nbsp;·&nbsp;
+        <b>Shift</b> correr &nbsp;·&nbsp; <b>Espaço</b> pular &nbsp;·&nbsp;
+        <b>Q</b> esquiva<br />
+        <b>Botão esquerdo</b> coletar / atacar &nbsp;·&nbsp;
+        <b>Botão direito</b> bloquear &nbsp;·&nbsp; <b>E</b> abrir baú
+        &nbsp;·&nbsp; <b>1-8</b> item na mão &nbsp;·&nbsp; <b>F</b> usar item<br />
+        <b>I</b> inventário &nbsp;·&nbsp; <b>C</b> criação (com martelo na mão:
+        construção) &nbsp;·&nbsp; <b>M</b> mapa &nbsp;·&nbsp; <b>T</b> pular
+        tutorial &nbsp;·&nbsp; <b>Esc</b> pausa
+      </div>
+    </div>
+
+    <div id="ui">
+      <div id="hud">
+        <div class="lbl">Vida</div>
+        <div class="bar" id="hp"><i></i></div>
+        <div class="lbl" style="margin-top: 10px">Vigor</div>
+        <div class="bar" id="st"><i></i></div>
+      </div>
+      <div id="hotbar"></div>
+      <div id="miniWrap">
+        <canvas id="miniMap" width="180" height="180"></canvas>
+        <div id="biomeName"></div>
+      </div>
+      <div id="tutorial">
+        <div id="tTitle"></div>
+        <div id="tText"></div>
+        <div id="tKeys"></div>
+        <div id="tStep"></div>
+        <div id="tSkip">T — pular tutorial</div>
+      </div>
+
+      <div id="invPanel" class="panel">
+        <div class="tabs">
+          <button id="tabBtnInv">Inventário (I)</button>
+          <button id="tabBtnCraft">Criação</button>
+        </div>
+        <div id="secInv">
+          <div>
+            <div id="invGrid"></div>
+            <div class="help">
+              Os 8 espaços de cima são a barra de acesso rápido (teclas 1-8).
+              Clique em um item e depois em outro espaço para trocar. Duplo
+              clique: usa comida ou equipa armadura.
+            </div>
+          </div>
+          <div id="side">
+            <div class="lbl">Equipado</div>
+            <div id="eqList"></div>
+            <div id="invStats"></div>
+          </div>
+        </div>
+        <div id="secCraft">
+          <div id="craftList"></div>
+        </div>
+      </div>
+
+      <div id="buildPanel" class="panel">
+        <div class="ptitle">Construção — escolha uma peça</div>
+        <div id="buildList"></div>
+        <div class="help">
+          Botão esquerdo: construir · Botão direito: cancelar · Sem peça
+          escolhida, botão direito demole (devolve metade).
+        </div>
+      </div>
+
+      <div id="chestPanel" class="panel">
+        <div class="ptitle">Baú abandonado</div>
+        <div id="chestList"></div>
+        <div class="prow">
+          <button class="btn" id="chestAll">Pegar tudo</button
+          ><button class="btn" id="chestClose">Fechar (E)</button>
+        </div>
+      </div>
+
+      <div id="mapPanel" class="panel">
+        <canvas id="mapCanvas" width="900" height="560"></canvas>
+        <div id="mapSide">
+          <div class="lbl">Tipo do marcador</div>
+          <select id="mapType">
+            <option value="place">📍 Local</option>
+            <option value="danger">⚠️ Perigo</option>
+            <option value="base">🏠 Base</option>
+            <option value="resource">⭐ Recurso</option>
+          </select>
+          <button id="mapCenter">Centralizar em mim</button>
+          <div class="lbl">Locais salvos</div>
+          <div id="mapList"></div>
+          <div class="help">
+            Clique: marcar · Botão direito: remover · Arraste: mover · Scroll:
+            zoom · M ou Esc: fechar
+          </div>
+        </div>
+      </div>
+
+      <div id="compass">
+        <div id="arrow"></div>
+        <div id="dist"></div>
+      </div>
+      <div id="prompt"></div>
+      <div id="toast"></div>
+      <div id="hurt"></div>
+    </div>
+    <div id="fps"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
